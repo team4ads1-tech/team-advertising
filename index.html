@@ -50,6 +50,8 @@ dialog::backdrop{background:#000a}label{display:block;margin:10px 0 3px;font-wei
     <label>الباسورد</label><input type="password" id="pw" dir="ltr" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="btn g" id="eye" style="margin-top:8px;width:100%">إظهار الباسورد</button>
     <div style="margin-top:12px"><button class="btn" id="go" style="width:100%">دخول</button></div>
     <div class="msg err" id="lmsg"></div>
+    <button type="button" class="btn g" id="diag" style="margin-top:8px;width:100%">اختبار الاتصال</button>
+    <pre id="dout" class="mu" dir="ltr" style="white-space:pre-wrap;margin:8px 0 0;font-size:12px"></pre>
   </div>
 </section>
 
@@ -211,6 +213,14 @@ $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#lmsg').textConte
     if(!r.ok)throw new Error('الإيميل أو الباسورد غلط');toks(j);start()}catch(e){$('#lmsg').textContent=e.message}finally{b.disabled=false}};
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 $('#out').onclick=()=>{keep(null);location.reload()};
+$('#diag').onclick=async()=>{
+  const o=$('#dout');o.textContent='بيختبر...';const L=['page: '+location.protocol+'//'+(location.host||'(file)'),'online: '+navigator.onLine];
+  const t=async(n,f)=>{try{const r=await f();L.push(n+': '+r)}catch(e){L.push(n+': FAILED '+((e&&e.name)||'')+' '+((e&&e.message)||''))}};
+  await t('health (no-cors)',async()=>{await fetch(SB_URL+'/auth/v1/health',{mode:'no-cors'});return 'reached'});
+  await t('health (with key)',async()=>{const r=await fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}});return 'HTTP '+r.status});
+  await t('login endpoint',async()=>{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});return 'HTTP '+r.status});
+  await t('database',async()=>{const r=await fetch(SB_URL+'/rest/v1/',{headers:{apikey:SB_KEY}});return 'HTTP '+r.status});
+  o.textContent=L.join('\n')};
 $('#eye').onclick=()=>{const i=$('#pw');i.type=i.type==='password'?'text':'password';$('#eye').textContent=i.type==='password'?'إظهار الباسورد':'إخفاء الباسورد'};
 if(ses)start();
 </script>
